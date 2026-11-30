@@ -1,0 +1,28 @@
+{
+  "taskId": "TASK-0011",
+  "title": "AI project onboarding documentation",
+  "status": "qa",
+  "owner": "qa",
+  "risk": {
+    "database": false,
+    "destructiveDatabase": false,
+    "security": false,
+    "production": false,
+    "documentationOnly": true
+  },
+  "artifacts": {
+    "requirement": ".ai/tasks/TASK-0011/requirement.md",
+    "plan": ".ai/tasks/TASK-0011/plan.md",
+    "architecture": ".ai/tasks/TASK-0011/architecture.md",
+    "review": ".ai/tasks/TASK-0011/review.md",
+    "qa": ".ai/tasks/TASK-0011/qa.md"
+  },
+  "history": [
+    { "from": null, "to": "requirement", "by": "planner", "evidence": "requirement.md" },
+    { "from": "requirement", "to": "planning", "by": "planner", "evidence": "plan.md" },
+    { "from": "planning", "to": "architecture", "by": "architect", "evidence": "architecture.md" },
+    { "from": "architecture", "to": "development", "by": "developer", "evidence": "AI_START_HERE.md, PROJECT.md and README.md" },
+    { "from": "development", "to": "review", "by": "reviewer", "evidence": "review.md" },
+    { "from": "review", "to": "qa", "by": "qa", "evidence": "qa.md" }
+  ]
+}
