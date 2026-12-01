@@ -7,7 +7,7 @@ on:
         description: Read-only preview or protected apply
         required: true
         type: choice
-        options: [dry-run, apply]
+        options: [dry-run, apply, apply-reviewed-chain]
         default: dry-run
       expected_database_name:
         description: Production database name, required for apply
@@ -26,7 +26,7 @@ on:
         required: false
         type: string
       confirmation:
-        description: Type APPLY-PRODUCT-PRICE-RANGE-PRODUCTION
+        description: "Apply: APPLY-PRODUCT-PRICE-RANGE-PRODUCTION. Reviewed chain: APPLY-REVIEWED-PRICE-RANGE-CHAIN-PRODUCTION."
         required: false
         type: string
 
@@ -63,8 +63,8 @@ jobs:
         run: yarn ts-node --transpile-only scripts/migrate-product-price-range.ts dry-run
 
   apply:
-    if: ${{ inputs.mode == 'apply' }}
-    name: Verify backup and restore, then apply ONLY price range migration
+    if: ${{ inputs.mode == 'apply' || inputs.mode == 'apply-reviewed-chain' }}
+    name: Verify backup and restore, then apply the exact reviewed migration set
     runs-on: ubuntu-24.04
     environment: Production
     services:
@@ -74,7 +74,7 @@ jobs:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: postgres
-        ports: [5432:5432]
+        ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 10s
@@ -85,6 +85,7 @@ jobs:
         working-directory: backend
     env:
       APP_ENV: production
+      MIGRATION_MODE: ${{ inputs.mode }}
       DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
       PRODUCTION_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
       EXPECTED_PRODUCTION_DATABASE_NAME: ${{ inputs.expected_database_name }}
@@ -110,7 +111,11 @@ jobs:
             echo "::error::Refusing apply: private recovery key remains checked into Git"
             exit 1
           }
-          test "$CONFIRM_PRODUCT_PRICE_MIGRATION" = APPLY-PRODUCT-PRICE-RANGE-PRODUCTION
+          case "$MIGRATION_MODE" in
+            apply) test "$CONFIRM_PRODUCT_PRICE_MIGRATION" = APPLY-PRODUCT-PRICE-RANGE-PRODUCTION ;;
+            apply-reviewed-chain) test "$CONFIRM_PRODUCT_PRICE_MIGRATION" = APPLY-REVIEWED-PRICE-RANGE-CHAIN-PRODUCTION ;;
+            *) exit 1 ;;
+          esac
           test "$BACKUP_CONFIRMATION" = EXTERNAL-BACKUP-SAVED
           test "$EXPECTED_PRODUCTION_DATABASE_NAME" = postgres
           test -n "${DATABASE_URL:-}"
@@ -179,8 +184,8 @@ jobs:
           test -n "$marker"
           echo "RESTORE_VERIFIED_MARKER=$marker" >> "$GITHUB_ENV"
           echo "PRODUCTION_BACKUP_DIR=$PRODUCTION_BACKUP_DIR" >> "$GITHUB_ENV"
-      - name: Apply reviewed price range migration and verify schema
-        run: yarn ts-node --transpile-only scripts/migrate-product-price-range.ts apply
+      - name: Apply reviewed migrations and verify schema and history
+        run: yarn ts-node --transpile-only scripts/migrate-product-price-range.ts "$MIGRATION_MODE"
       - name: Remove plaintext temporary backup
         if: always()
         run: rm -rf "$RUNNER_TEMP/price-range-apply-backup"
