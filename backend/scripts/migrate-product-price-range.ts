@@ -1,11 +1,27 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { sep } from 'node:path';
 
 const key = '20261127120000_product_price_range';
+const reviewedChain = [
+  '20261005080000_add_quote_leads',
+  '20261005090000_store_info_local_seo',
+  '20261005100000_add_case_studies',
+  '20261005110000_add_conversion_events',
+  '20261005130000_lead_crm',
+  '20261005140000_sales_quotes',
+  '20261005150000_quote_to_order',
+  '20261005160000_inventory_transaction_confirmation',
+  '20261005170000_order_fulfillment',
+  '20261005180000_order_payments',
+  '20261005190000_receivables_aging',
+  key,
+];
 const mode = process.argv[2];
-if (mode !== 'dry-run' && mode !== 'apply') throw Error('Expected dry-run or apply');
+if (mode !== 'dry-run' && mode !== 'apply' && mode !== 'apply-reviewed-chain') {
+  throw Error('Expected dry-run, apply or apply-reviewed-chain');
+}
 if (process.env.APP_ENV !== 'production') throw Error('Production environment required');
 const raw = process.env.DATABASE_URL;
 if (!raw) throw Error('Direct production database URL missing');
@@ -14,7 +30,10 @@ if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname ||
     url.hostname.includes('accelerate.prisma-data.net')) throw Error('Direct PostgreSQL URL required');
 
 function requireBackupProof() {
-  if (process.env.CONFIRM_PRODUCT_PRICE_MIGRATION !== 'APPLY-PRODUCT-PRICE-RANGE-PRODUCTION') {
+  const confirmation = mode === 'apply-reviewed-chain'
+    ? 'APPLY-REVIEWED-PRICE-RANGE-CHAIN-PRODUCTION'
+    : 'APPLY-PRODUCT-PRICE-RANGE-PRODUCTION';
+  if (process.env.CONFIRM_PRODUCT_PRICE_MIGRATION !== confirmation) {
     throw Error('Explicit migration authorization required');
   }
   if (process.env.EXPECTED_PRODUCTION_DATABASE_NAME !== 'postgres' ||
@@ -81,14 +100,15 @@ async function main() {
         throw Error('Historical category relation migration checksum/state mismatch; manual audit required');
       }
     }
-    const pending = local.filter(name => !completed.has(name));
+    const pending = local.filter(name => !completed.has(name)).sort();
     console.log(JSON.stringify({mode,database:'postgres',target:key,pending,
       verifiedLegacyMigration:unknown.includes(legacyMigration) ? legacyMigration : null,
       alreadyApplied:completed.has(key)},null,2));
     if (mode === 'dry-run') return;
     requireBackupProof();
-    if (pending.length !== 1 || pending[0] !== key) {
-      throw Error('Refusing to apply: expected exactly the one reviewed price range migration pending');
+    const expected = mode === 'apply-reviewed-chain' ? reviewedChain : [key];
+    if (pending.length !== expected.length || pending.some((name, index) => name !== expected[index])) {
+      throw Error('Refusing to apply: pending migrations differ from the exact reviewed set for ' + mode);
     }
     // No $executeRawUnsafe DDL: only Prisma Migrate may record migration history.
     execFileSync('./node_modules/.bin/prisma', ['migrate','deploy'], {
@@ -101,12 +121,17 @@ async function main() {
     if (Number(actual[0]?.count) !== 2) throw Error('Post-deploy price columns not verified');
     const constraint = await prisma.$queryRaw<Array<{ count: bigint }>>`
       SELECT count(*)::bigint AS count FROM pg_constraint
-      WHERE conname = 'Product_price_range_valid'`;
+      WHERE conname = 'Product_price_range_valid'
+        AND conrelid = 'public."Product"'::regclass AND contype = 'c' AND convalidated`;
     if (Number(constraint[0]?.count) !== 1) throw Error('Post-deploy CHECK constraint not found');
     const record = await prisma.$queryRaw<Array<{ migration_name: string }>>`
       SELECT migration_name FROM "_prisma_migrations"
-      WHERE migration_name = ${key} AND finished_at IS NOT NULL AND rolled_back_at IS NULL`;
-    if (record.length !== 1) throw Error('Price range migration history not verified');
+      WHERE migration_name = ANY(ARRAY[${Prisma.join(expected)}]::text[])
+        AND finished_at IS NOT NULL AND rolled_back_at IS NULL
+      ORDER BY migration_name`;
+    if (record.length !== expected.length || record.some((row, index) => row.migration_name !== expected[index])) {
+      throw Error('Prisma migration history does not match the reviewed set after deploy');
+    }
     console.log('[PRICE RANGE MIGRATION] VERIFIED: columns, CHECK constraint and Prisma migration history');
   } finally {
     await prisma.$disconnect();
