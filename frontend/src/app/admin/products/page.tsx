@@ -349,8 +349,8 @@ export default function ProductsPage() {
                     "-"
                   )}
                 </TableCell>
-                <TableCell>{product.importPrice.toLocaleString()}</TableCell>
                 <TableCell>{product.condition}</TableCell>
+                <TableCell>{product.importPrice.toLocaleString()}</TableCell>
                 <TableCell>{productPriceText(product)}</TableCell>
                 <TableCell>{product.stocks.reduce((total, stock) => total + stock.quantity, 0)}</TableCell>
                 <TableCell>{`${(product as any).minStock ?? 5}/${(product as any).maxStock ?? 100}`}</TableCell>
