@@ -1,4 +1,5 @@
 "use client";
+import { productPriceText } from "@/lib/product-pricing";
 import ContentSeoFields from "@/components/ContentSeoFields";
 import type { SeoMetadata } from "@/lib/api-client";
 import RichTextEditor from "@/components/RichTextEditor";
@@ -138,8 +139,8 @@ export default function ProductsPage() {
       name: product.name,
       importPrice: product.importPrice ?? 0,
       sellingPrice: product.sellingPrice ?? null,
-      priceMin: product.priceMin ?? null,
-      priceMax: product.priceMax ?? null,
+      priceMin: product.condition === "USED" ? product.priceMin ?? null : null,
+      priceMax: product.condition === "USED" ? product.priceMax ?? null : null,
       minStock: (product as any).minStock ?? 5,
       maxStock: (product as any).maxStock ?? 100,
       quantityInStock: (product.stocks ?? []).reduce((total, stock) => total + stock.quantity, 0),
@@ -207,7 +208,7 @@ export default function ProductsPage() {
       brand: formData.brand || undefined,
       tireType: formData.type === "TIRE" ? formData.tireType || undefined : undefined,
       rimType: formData.type === "RIM" ? formData.rimType || undefined : undefined,
-      condition: formData.condition || undefined,
+      condition: formData.condition || null,
     };
 
       if (editingId) {
@@ -350,7 +351,7 @@ export default function ProductsPage() {
                 </TableCell>
                 <TableCell>{product.importPrice.toLocaleString()}</TableCell>
                 <TableCell>{product.condition}</TableCell>
-                <TableCell>{product.priceMin != null && product.priceMax != null ? `${product.priceMin.toLocaleString('vi-VN')} – ${product.priceMax.toLocaleString('vi-VN')} ₫` : product.sellingPrice?.toLocaleString('vi-VN') || 'Liên hệ'}</TableCell>
+                <TableCell>{productPriceText(product)}</TableCell>
                 <TableCell>{product.stocks.reduce((total, stock) => total + stock.quantity, 0)}</TableCell>
                 <TableCell>{`${(product as any).minStock ?? 5}/${(product as any).maxStock ?? 100}`}</TableCell>
                 <TableCell>
@@ -408,7 +409,11 @@ export default function ProductsPage() {
             </Grid>
             <Grid item xs={12} sm={6}><TextField fullWidth label="Kích thước" placeholder="6.50-10" value={formData.size} onChange={(e)=>setFormData({...formData,size:e.target.value})}/></Grid>
             <Grid item xs={12} sm={6}><TextField fullWidth label="Thương hiệu" value={formData.brand} onChange={(e)=>setFormData({...formData,brand:e.target.value})}/></Grid>
-            <Grid item xs={12} sm={6}><TextField select fullWidth label="Tình trạng" value={formData.condition} onChange={(e)=>setFormData({...formData,condition:e.target.value as ProductForm["condition"]})}><MenuItem value="">Chưa chọn</MenuItem><MenuItem value="NEW">Mới</MenuItem><MenuItem value="USED">Cũ</MenuItem></TextField></Grid>
+            <Grid item xs={12} sm={6}><TextField select fullWidth label="Tình trạng" value={formData.condition} onChange={(e)=>setFormData(current => ({
+              ...current,
+              condition: e.target.value as ProductForm["condition"],
+              ...(e.target.value === "USED" ? {} : { priceMin: null, priceMax: null }),
+            }))}><MenuItem value="">Chưa chọn</MenuItem><MenuItem value="NEW">Mới</MenuItem><MenuItem value="NEW_100">Mới 100%</MenuItem><MenuItem value="USED">Cũ</MenuItem></TextField></Grid>
             {formData.type==="TIRE" && <Grid item xs={12} sm={6}><TextField select fullWidth label="Loại vỏ" value={formData.tireType} onChange={(e)=>setFormData({...formData,tireType:e.target.value})}><MenuItem value="">Chưa chọn</MenuItem><MenuItem value="SOLID">Vỏ đặc</MenuItem><MenuItem value="PNEUMATIC">Vỏ hơi</MenuItem><MenuItem value="NON_MARKING">Non-marking</MenuItem></TextField></Grid>}
             {formData.type==="RIM" && <Grid item xs={12} sm={6}><TextField select fullWidth label="Loại mâm" value={formData.rimType} onChange={(e)=>setFormData({...formData,rimType:e.target.value})}><MenuItem value="">Chưa chọn</MenuItem><MenuItem value="LIP">Lip</MenuItem><MenuItem value="CLICK">Click</MenuItem><MenuItem value="STANDARD">Standard</MenuItem></TextField></Grid>}
               <Grid item xs={12}>
@@ -439,13 +444,14 @@ export default function ProductsPage() {
                 value={formData.priceMin != null || formData.priceMax != null ? "" : formData.sellingPrice ?? ""}
                 onChange={(e) => setFormData(current => ({ ...current, sellingPrice: e.target.value === "" ? null : Number(e.target.value) }))} />
             </Grid>
-            <Grid item xs={12}><Typography fontWeight={700}>Giá bán linh hoạt theo tình trạng gai / chất lượng thực tế</Typography><Typography color="text.secondary" variant="body2">Nhập cả hai mức để khách xem khoảng giá và gửi yêu cầu báo giá. Không cho thanh toán trực tiếp khi có khoảng giá.</Typography></Grid>
-            <Grid item xs={12} sm={6}><TextField fullWidth label="Giá thấp nhất (VNĐ)" type="number" value={formData.priceMin ?? ""}
-              onChange={e => setFormData(current => ({ ...current, priceMin: e.target.value === "" ? null : Number(e.target.value), sellingPrice: e.target.value === "" ? current.sellingPrice : null }))} /></Grid>
-            <Grid item xs={12} sm={6}><TextField fullWidth label="Giá cao nhất (VNĐ)" type="number" value={formData.priceMax ?? ""}
-              onChange={e => setFormData(current => ({ ...current, priceMax: e.target.value === "" ? null : Number(e.target.value), sellingPrice: e.target.value === "" ? current.sellingPrice : null }))} />
-
-            </Grid>
+            {formData.condition === "USED" && <>
+              <Grid item xs={12}><Typography fontWeight={700}>Giá bán linh hoạt theo tình trạng gai / chất lượng thực tế</Typography><Typography color="text.secondary" variant="body2">Nhập cả hai mức để khách xem khoảng giá và gửi yêu cầu báo giá. Không cho thanh toán trực tiếp khi có khoảng giá.</Typography></Grid>
+              <Grid item xs={12} sm={6}><TextField fullWidth label="Giá thấp nhất (VNĐ)" type="number" value={formData.priceMin ?? ""}
+                onChange={e => setFormData(current => ({ ...current, priceMin: e.target.value === "" ? null : Number(e.target.value) }))} /></Grid>
+              <Grid item xs={12} sm={6}><TextField fullWidth label="Giá cao nhất (VNĐ)" type="number" value={formData.priceMax ?? ""}
+                onChange={e => setFormData(current => ({ ...current, priceMax: e.target.value === "" ? null : Number(e.target.value) }))} />
+              </Grid>
+            </>}
             <Grid item xs={12} sm={6}>
               <TextField fullWidth label="Min Stock" type="number" value={formData.minStock} onChange={(e) => setFormData({ ...formData, minStock: Number(e.target.value) })} />
             </Grid>
@@ -481,7 +487,7 @@ export default function ProductsPage() {
             <Typography><b>Loại:</b> {viewingProduct?.type}</Typography>
             <Typography><b>Trạng thái:</b> {(viewingProduct?.status ?? "PUBLISHED") === "PUBLISHED" ? "Đã publish" : "Nháp"}</Typography>
             <Typography><b>Giá nhập:</b> {(viewingProduct?.importPrice ?? 0).toLocaleString()} ₫</Typography>
-            <Typography><b>Giá bán:</b> {viewingProduct?.priceMin != null && viewingProduct.priceMax != null ? `${viewingProduct.priceMin.toLocaleString('vi-VN')} – ${viewingProduct.priceMax.toLocaleString('vi-VN')} ₫` : viewingProduct?.sellingPrice ? `${viewingProduct.sellingPrice.toLocaleString('vi-VN')} ₫` : 'Liên hệ'}</Typography>
+            <Typography><b>Giá bán:</b> {viewingProduct && productPriceText(viewingProduct)}</Typography>
             <Box><Typography fontWeight={700}>Mô tả:</Typography><RichTextContent value={viewingProduct?.description || "Chưa có mô tả."} /></Box>
           </Stack>
           <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ mt: 3 }}>

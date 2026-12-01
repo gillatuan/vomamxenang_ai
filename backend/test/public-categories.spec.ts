@@ -30,8 +30,11 @@ async function main() {
     await products.findAll({ categoryId, q: '600', brand: 'NEXEN', minPrice: 10 });
     assert.deepEqual((productWhere.AND as any[])[0], { OR: [{ categoryId }, { categoryId: null, type }] });
     const intervalFilter = (productWhere.AND as any[])[1];
-    assert.deepEqual(intervalFilter.OR[0], { priceMin: { not: null }, priceMax: { gte: 10 } });
-    assert.deepEqual(intervalFilter.OR[1], { priceMin: null, priceMax: null, sellingPrice: { not: null, gte: 10 } });
+    assert.deepEqual(intervalFilter.OR[0], { condition: 'USED', priceMin: { not: null }, priceMax: { gte: 10 } });
+    assert.deepEqual(intervalFilter.OR[1], {
+      OR: [{ condition: null }, { condition: { not: 'USED' } }, { priceMin: null, priceMax: null }],
+      sellingPrice: { not: null, gte: 10 },
+    });
     assert.equal(productWhere.categoryId, undefined);
     assert.equal(productWhere.status, 'PUBLISHED');
     assert.equal(productWhere.brand, 'NEXEN');
@@ -39,6 +42,25 @@ async function main() {
   }
   await products.findAll({ categoryId: 'custom' });
   assert.equal(productWhere.categoryId, 'custom');
+  const legacyProduct = { id: 'legacy', name: 'Mâm', condition: 'USED', priceMin: 10, priceMax: 20, sellingPrice: null, tags: [] };
+  let saved: any;
+  const product = {
+    findUnique: async () => legacyProduct,
+    findFirst: async () => null,
+    update: async ({ data }: any) => { saved = data; return data; },
+    create: async ({ data }: any) => { saved = data; return data; },
+  };
+  const writes = new ProductsService({
+    $transaction: async (action: any) => action({ product, $executeRaw: async () => 0 }),
+  } as unknown as PrismaService);
+  for (const condition of ['NEW', 'NEW_100', null]) {
+    await assert.rejects(writes.create({ name: 'Mâm', condition, priceMin: 10, priceMax: 20 }), /Chỉ sản phẩm cũ/);
+    await assert.rejects(writes.update('legacy', { condition, priceMin: 10, priceMax: 20 }), /Chỉ sản phẩm cũ/);
+  }
+  await writes.update('legacy', { condition: 'NEW', sellingPrice: 30 });
+  assert.deepEqual([saved.priceMin, saved.priceMax, saved.sellingPrice], [null, null, 30]);
+  await writes.update('legacy', { priceMin: 11, priceMax: 22, sellingPrice: 30 });
+  assert.deepEqual([saved.priceMin, saved.priceMax, saved.sellingPrice], [11, 22, null]);
   console.log('Public categories, empty-DB fallback, product filters and private guards PASS');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

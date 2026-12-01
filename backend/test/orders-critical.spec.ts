@@ -21,8 +21,14 @@ async function main() {
   await assert.rejects(()=>service.deleteDraft('paid'),BadRequestException);
   await assert.rejects(()=>service.createCheckoutSession({items:[]},{}),BadRequestException);
 
+  const checkoutItems = [{ productId: 'P1', locationId: 'L1', quantity: 2 }];
+  prisma.product.findMany = async () => [{ condition: 'USED', priceMin: 100, priceMax: 200, sellingPrice: 120 }];
+  await assert.rejects(() => service.createCheckoutSession({ items: checkoutItems }, {}), /khoảng giá linh hoạt/);
+  prisma.product.findMany = async () => [{ condition: 'NEW', priceMin: 100, priceMax: 200, sellingPrice: null }];
+  await assert.rejects(() => service.createCheckoutSession({ items: checkoutItems }, {}), /khoảng giá linh hoạt/);
+
   // Pricing contract: customer-specific matrix wins over selling/import fallback.
-  prisma.product.findMany=async()=>[{id:'P1',name:'Tire',sellingPrice:120,importPrice:80,priceMatrix:[{customerType:'WHOLESALE',price:90}]}];
+  prisma.product.findMany=async()=>[{id:'P1',name:'Tire',condition:'NEW',priceMin:100,priceMax:200,sellingPrice:120,importPrice:80,priceMatrix:[{customerType:'WHOLESALE',price:90}]}];
   prisma.client.findUnique=async()=>({id:'c1',type:'WHOLESALE'});
   process.env.STRIPE_SECRET_KEY='sk_test_placeholder';
   const stripe=require('../src/stripe');

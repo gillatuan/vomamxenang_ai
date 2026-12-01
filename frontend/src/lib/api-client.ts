@@ -41,7 +41,7 @@ export interface Product {
   highlights?: string[];
   specifications?: Array<{ label: string; value: string }>;
   applications?: string[];
-  condition?: "NEW" | "NEW_100" | "USED";
+  condition?: "NEW" | "NEW_100" | "USED" | null;
   brand?: string;
   size?: string;
   tireType?: string;

@@ -7,13 +7,14 @@ export function slugify(value: string) {
 }
 
 // Serialize alias allocation per content type, including historical aliases.
-export async function saveContent(prisma: PrismaService, kind: 'product' | 'post', input: any, id?: string) {
+export async function saveContent(prisma: PrismaService, kind: 'product' | 'post', input: any, id?: string, prepare?: (data: any, current: any) => void) {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`content-alias:${kind}`}))`;
     const model = tx[kind] as any;
     const current = id ? await model.findUnique({ where: { id } }) : null;
     if (id && !current) throw new NotFoundException('Không tìm thấy nội dung.');
     const { aliases: _aliases, id: _id, ...data } = input;
+    prepare?.(data, current);
     const title = data.name ?? data.title ?? current?.name ?? current?.title;
     if (typeof title !== 'string' || !title.trim()) throw new BadRequestException('Tên / tiêu đề không được để trống.');
     if (data.slug !== undefined && typeof data.slug !== 'string') throw new BadRequestException('Alias phải là chuỗi ký tự.');
