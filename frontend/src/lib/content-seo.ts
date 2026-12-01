@@ -6,7 +6,13 @@ export function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 120).replace(/-$/, '');
 }
 export type RelatedContent = { id: string; slug?: string; aliases?: string[]; name?: string; title?: string; size?: string; brand?: string; tireType?: string; tags?: string[]; seo?: SeoMetadata; kind: 'products' | 'blog' };
-export const contentPath = (item: { id: string; slug?: string | null }, kind: 'products' | 'blog') => `/${kind}/${encodeURIComponent(item.slug || item.id)}`;
+export const forkliftTirePressingPostId = 'service-forklift-tire-pressing';
+export const forkliftTirePressingPath = '/services/ep-vo-xe-nang';
+
+export const contentPath = (item: { id: string; slug?: string | null }, kind: 'products' | 'blog') =>
+  kind === 'blog' && item.id === forkliftTirePressingPostId
+    ? forkliftTirePressingPath
+    : `/${kind}/${encodeURIComponent(item.slug || item.id)}`;
 export function contentKeywords(item: { name?: string; title?: string; tags?: string[]; seo?: SeoMetadata }) {
   return [...new Set([...(item.seo?.keywords || []), item.seo?.primaryKeyword || '', ...(item.seo?.secondaryKeywords || []), item.name || item.title || '', ...(item.tags || [])].map(x => x.trim()).filter(Boolean))].slice(0, 12);
 }

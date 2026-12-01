@@ -15,6 +15,8 @@ import { phoenixVatDisclosureSeed } from './015-phoenix-vat-disclosure.seed';
 import { editorialAllProductsSeed016 } from './016-unique-product-editorial.seed';
 import { adminOwnedProductContentSeed017 } from './017-admin-owned-product-content.seed';
 
+import { forkliftTirePressingPostSeed018 } from './018-forklift-tire-pressing-post.seed';
+
 // Append new releases here. Do not alter a seed after it has run in production;
 // create the next numbered seed for corrections or additional products instead.
 export const productionSeeds: readonly ProductionSeed[] = [
@@ -33,4 +35,5 @@ export const productionSeeds: readonly ProductionSeed[] = [
   phoenixVatDisclosureSeed,
   editorialAllProductsSeed016,
   adminOwnedProductContentSeed017,
+  forkliftTirePressingPostSeed018,
 ];
