@@ -149,7 +149,8 @@ export class OrdersService {
     }
     // Variable-price SKUs require a final salesperson-approved quote. Never
     // treat the lower or upper bound as a payable checkout amount.
-    if (products.some(product => product.priceMin != null || product.priceMax != null)) {
+    if (products.some(product => (product.priceMin != null || product.priceMax != null) &&
+      (product.condition === 'USED' || !(Number(product.sellingPrice) > 0)))) {
       throw new BadRequestException('Sản phẩm có khoảng giá linh hoạt. Vui lòng liên hệ để được báo giá chính xác trước khi thanh toán.');
     }
 

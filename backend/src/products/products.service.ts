@@ -1,7 +1,12 @@
 import { saveContent } from '../content/content-alias';
 import { catalogProductType } from '../category/catalog-categories';
 import { BadRequestException, Injectable } from '@nestjs/common';
+import type { Product } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+function publicPricing<T extends Pick<Product, 'condition' | 'priceMin' | 'priceMax'>>(product: T): T {
+  return product.condition === 'USED' ? product : { ...product, priceMin: null, priceMax: null };
+}
 
 @Injectable()
 export class ProductsService {
@@ -17,9 +22,13 @@ export class ProductsService {
       : categoryId ? { categoryId } : {};
     const priceRangeFilter = minPrice != null || maxPrice != null ? {
       OR: [
-        { priceMin: { ...(maxPrice != null ? { lte: maxPrice } : { not: null }) },
+        { condition: 'USED', priceMin: { ...(maxPrice != null ? { lte: maxPrice } : { not: null }) },
           priceMax: { ...(minPrice != null ? { gte: minPrice } : { not: null }) } },
-        { priceMin: null, priceMax: null, sellingPrice: {
+        { OR: [
+          { condition: null },
+          { condition: { not: 'USED' } },
+          { priceMin: null, priceMax: null },
+        ], sellingPrice: {
           not: null,
           ...(minPrice != null ? { gte: minPrice } : {}),
           ...(maxPrice != null ? { lte: maxPrice } : {}),
@@ -42,12 +51,12 @@ export class ProductsService {
         { size: { contains: q, mode: 'insensitive' as const } },
       ] } : {}),
     };
-    const products = await this.prisma.product.findMany({
+    const products = (await this.prisma.product.findMany({
       where,
       orderBy: sort === 'name' ? { name: 'asc' } : { createdAt: 'desc' },
       // Public catalog responses must never disclose purchase cost.
       select: { id: true, sku: true, type: true, name: true, categoryId: true, category: { select: { id: true, name: true } }, size: true, brand: true, tireType: true, rimType: true, condition: true, sellingPrice: true, priceMin: true, priceMax: true, minStock: true, maxStock: true, imageUrl: true, shortDescription: true, description: true, highlights: true, specifications: true, applications: true, slug: true, aliases: true, seo: true, tags: true, createdAt: true, stocks: { select: { quantity: true } } },
-    });
+    })).map(publicPricing);
     if (sort === 'price-asc' || sort === 'price-desc') {
       const value = (item: (typeof products)[number]) =>
         sort === 'price-asc' ? (item.priceMin ?? item.sellingPrice) : (item.priceMax ?? item.sellingPrice);
@@ -62,7 +71,7 @@ export class ProductsService {
   }
 
   async findOne(id: string) {
-    return this.prisma.product.findFirst({
+    const product = await this.prisma.product.findFirst({
       where: { status: 'PUBLISHED', OR: [{ id }, { slug: id }, { aliases: { has: id } }] },
       select: {
         id: true, sku: true, type: true, name: true, size: true, brand: true, tireType: true, rimType: true, condition: true, sellingPrice: true, priceMin: true, priceMax: true, minStock: true, maxStock: true, imageUrl: true, shortDescription: true, description: true, highlights: true, specifications: true, applications: true, slug: true, aliases: true, seo: true, tags: true, createdAt: true,
@@ -73,6 +82,7 @@ export class ProductsService {
         favouriteProducts: true,
       },
     });
+    return product && publicPricing(product);
   }
 
   async featuredReviews() {
@@ -107,35 +117,37 @@ export class ProductsService {
     }
   }
 
-  async create(data: any) {
-    this.validatePriceRange(data);
-    // Quote ranges are never fixed checkout prices.
-    if (data.priceMin != null) data = { ...data, sellingPrice: null };
-    return saveContent(this.prisma, 'product', data);
-  }
-
-  async update(id: string, data: any) {
+  private preparePricing(data: any, current: Product | null) {
+    const condition = data.condition !== undefined ? data.condition : current?.condition;
     if ('priceMin' in data || 'priceMax' in data) {
-      // Explicit Admin range update must carry both bounds; no silent mixing with legacy fixed price.
       if (!('priceMin' in data) || !('priceMax' in data)) {
         throw new BadRequestException('Cần gửi đủ giá tối thiểu và tối đa.');
       }
       this.validatePriceRange(data);
-      if (data.priceMin != null) data = { ...data, sellingPrice: null };
-    }
-    // An explicitly updated selling price is the operator's approval to replace
-    // the external reference amount and allow checkout again.
-    if (Object.prototype.hasOwnProperty.call(data, 'sellingPrice')) {
-      const current = await this.prisma.product.findUnique({
-        where: { id }, select: { sellingPrice: true, tags: true },
-      });
-      if (current?.tags.includes('PRICE_REFERENCE_2026') &&
-          typeof data.sellingPrice === 'number' && Number.isFinite(data.sellingPrice) &&
-          data.sellingPrice > 0 && data.sellingPrice !== current.sellingPrice) {
-        data = { ...data, tags: (data.tags ?? current.tags).filter((tag: string) => tag !== 'PRICE_REFERENCE_2026') };
+      if (data.priceMin != null && condition !== 'USED') {
+        throw new BadRequestException('Chỉ sản phẩm cũ mới được áp dụng khoảng giá.');
       }
     }
-    return saveContent(this.prisma, 'product', data, id);
+    if (condition !== 'USED' && (current?.priceMin != null || current?.priceMax != null)) {
+      data.priceMin = null;
+      data.priceMax = null;
+    }
+    if (condition === 'USED' && (data.priceMin !== undefined ? data.priceMin : current?.priceMin) != null) {
+      data.sellingPrice = null;
+    }
+    if (current?.tags.includes('PRICE_REFERENCE_2026') &&
+        typeof data.sellingPrice === 'number' && Number.isFinite(data.sellingPrice) &&
+        data.sellingPrice > 0 && data.sellingPrice !== current.sellingPrice) {
+      data.tags = (data.tags ?? current.tags).filter((tag: string) => tag !== 'PRICE_REFERENCE_2026');
+    }
+  }
+
+  async create(data: any) {
+    return saveContent(this.prisma, 'product', data, undefined, (input, current) => this.preparePricing(input, current));
+  }
+
+  async update(id: string, data: any) {
+    return saveContent(this.prisma, 'product', data, id, (input, current) => this.preparePricing(input, current));
   }
 
   async remove(id: string) {
