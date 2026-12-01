@@ -14,6 +14,11 @@ test('Vietnamese aliases and public URLs', () => {
   assert.equal(slugify('Lốp đặc Đà Nẵng 6.00-9'), 'lop-dac-da-nang-6-00-9');
   assert.equal(contentPath(catalog[0], 'products'), '/products/lop-dac');
 });
+test('service article keeps its public URL after its blog slug changes', () => {
+  for (const slug of ['ep-vo-xe-nang', 'ep-vo-theo-kich-thuoc']) {
+    assert.equal(contentPath({ id: 'service-forklift-tire-pressing', slug }, 'blog'), '/services/ep-vo-xe-nang');
+  }
+});
 test('links exact phrases once per target and avoids self links', () => {
   const result = linkRelatedContent('Tham khảo lốp đặc. Lốp đặc cần kiểm tra mâm.', catalog, current);
   assert.match(result, /href="\/products\/lop-dac">lốp đặc<\/a>/);

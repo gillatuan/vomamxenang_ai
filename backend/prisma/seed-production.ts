@@ -12,11 +12,14 @@ if (process.env.APP_ENV !== 'production' && process.env.NODE_ENV !== 'production
 }
 
 const dryRun = process.argv.includes('--dry-run');
+const only = process.argv.find(arg => arg.startsWith('--only='))?.slice('--only='.length);
+const seeds = only === undefined ? productionSeeds : productionSeeds.filter(seed => seed.key === only);
+if (!seeds.length) throw new Error('Unknown production seed key.');
 const prisma = new PrismaClient();
 
 async function main(): Promise<void> {
   console.log(`[SEED] Environment: production${dryRun ? ' (dry run)' : ''}`);
-  const summary = await runProductionSeeds(prisma, productionSeeds, dryRun);
+  const summary = await runProductionSeeds(prisma, seeds, dryRun);
   for (const key of summary.executed) console.log(`[SEED:SUCCESS] ${key}`);
   for (const key of summary.skipped) console.log(`[SEED:SKIP] ${key}`);
   for (const key of summary.pending) console.log(`[SEED:PENDING] ${key}`);
