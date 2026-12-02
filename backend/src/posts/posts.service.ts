@@ -7,7 +7,7 @@ export class PostsService {
   constructor(private prisma: PrismaService) {}
 
   async findAll() {
-    return this.prisma.post.findMany({ where: { status: 'PUBLISHED' }, orderBy: { createdAt: 'desc' } });
+    return this.prisma.post.findMany({ where: { status: 'PUBLISHED', id: { not: 'service-forklift-tire-pressing' } }, orderBy: { createdAt: 'desc' } });
   }
 
   async findAllAdmin() { return this.prisma.post.findMany({ orderBy: { createdAt: 'desc' } }); }

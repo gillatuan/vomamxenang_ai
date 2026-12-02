@@ -4,11 +4,12 @@ import type { SeoMetadata } from "@/lib/api-client";
 import RichTextEditor from "@/components/RichTextEditor";
 import RichTextContent from "@/components/RichTextContent";
 import { ContentImage } from "@/components/ContentImage";
+import { forkliftTirePressingPostId } from "@/lib/content-seo";
 import { richTextPlain } from "@/lib/rich-text";
 import { ImageUploadField, PendingImage } from "@/components/admin/ImageUploadField";
 import { GalleryUploadField, uploadContentImage, uploadGallery, type GalleryImage } from "@/components/admin/GalleryUploadField";
 
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField } from "@mui/material";
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Tab, Tabs, TextField } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -23,6 +24,7 @@ type PostForm = { slug: string; seo: SeoMetadata; title: string; content: string
 const emptyForm: PostForm = { slug: "", seo: {}, title: "", content: "", videoUrl: "", status: "DRAFT" };
 
 export default function PostsAdminPage() {
+  const [section, setSection] = useState<"posts" | "services">("posts");
   const [rows, setRows] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -109,13 +111,20 @@ export default function PostsAdminPage() {
     } },
   ];
 
+  const services = section === "services";
+  const visibleRows = rows.filter(row => (row.id === forkliftTirePressingPostId) === services);
+
   return <Box>
-    <AdminPageHeader title="Bài viết" actions={<Button variant="contained" startIcon={<AddIcon />} onClick={() => openEditor()}>Tạo bài viết</Button>} />
+    <AdminPageHeader title={services ? "Dịch vụ" : "Bài viết"} actions={!services && <Button variant="contained" startIcon={<AddIcon />} onClick={() => openEditor()}>Tạo bài viết</Button>} />
+    <Tabs value={section} onChange={(_, value) => setSection(value)} aria-label="Chuyên mục nội dung" sx={{ mb: 2 }}>
+      <Tab value="posts" label="Bài viết" />
+      <Tab value="services" label="Dịch vụ" />
+    </Tabs>
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-    <AdminGridState loading={loading} error={Boolean(error)} empty={!loading && !error && !rows.length} />
-    {!loading && !error && rows.length > 0 && <DataGrid autoHeight rows={rows} columns={columns} rowHeight={64} disableRowSelectionOnClick />}
+    <AdminGridState loading={loading} error={Boolean(error)} empty={!loading && !error && !visibleRows.length} />
+    {!loading && !error && visibleRows.length > 0 && <DataGrid autoHeight rows={visibleRows} columns={columns} rowHeight={64} disableRowSelectionOnClick />}
     <Dialog open={open} onClose={saving ? undefined : () => setOpen(false)} maxWidth="md" fullWidth>
-      <DialogTitle>{editing ? "Chỉnh sửa bài viết" : "Tạo bài viết"}</DialogTitle>
+      <DialogTitle>{services ? "Chỉnh sửa dịch vụ" : editing ? "Chỉnh sửa bài viết" : "Tạo bài viết"}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <TextField autoFocus required fullWidth label="Tiêu đề" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} sx={{ mt: 1, mb: 2 }} />

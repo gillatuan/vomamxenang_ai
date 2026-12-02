@@ -1,5 +1,5 @@
 "use client";
-import { contentPath } from "@/lib/content-seo";
+import { contentPath, forkliftTirePressingPostId } from "@/lib/content-seo";
 import { PostImageGallery } from "@/components/ContentGallery";
 import { richTextPlain } from "@/lib/rich-text";
 
@@ -41,7 +41,7 @@ export default function BlogPage({ initialPosts }: { initialPosts: Post[] }) {
         {error && <Typography color="error">{error}</Typography>}
 
         <Grid container spacing={{ xs: 2, md: 3 }}>
-          {posts.map((post) => (
+          {posts.filter(post => post.id !== forkliftTirePressingPostId).map((post) => (
             <Grid item xs={12} sm={6} md={4} key={post.id}>
               <Card sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: "transparent" }}>
                 <PostImageGallery images={post.galleryImageUrls} src={post.seo?.imageUrl} alt={post.seo?.imageAlt || post.title} kind="post" sx={{ aspectRatio: "16 / 9" }} />
