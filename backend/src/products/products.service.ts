@@ -55,7 +55,7 @@ export class ProductsService {
       where,
       orderBy: sort === 'name' ? { name: 'asc' } : { createdAt: 'desc' },
       // Public catalog responses must never disclose purchase cost.
-      select: { id: true, sku: true, type: true, name: true, categoryId: true, category: { select: { id: true, name: true } }, size: true, brand: true, tireType: true, rimType: true, condition: true, sellingPrice: true, priceMin: true, priceMax: true, minStock: true, maxStock: true, imageUrl: true, shortDescription: true, description: true, highlights: true, specifications: true, applications: true, slug: true, aliases: true, seo: true, tags: true, createdAt: true, stocks: { select: { quantity: true } } },
+      select: { id: true, sku: true, type: true, name: true, categoryId: true, category: { select: { id: true, name: true } }, size: true, brand: true, tireType: true, rimType: true, condition: true, sellingPrice: true, priceMin: true, priceMax: true, minStock: true, maxStock: true, imageUrl: true, galleryImageUrls: true, shortDescription: true, description: true, highlights: true, specifications: true, applications: true, slug: true, aliases: true, seo: true, tags: true, createdAt: true, stocks: { select: { quantity: true } } },
     })).map(publicPricing);
     if (sort === 'price-asc' || sort === 'price-desc') {
       const value = (item: (typeof products)[number]) =>
@@ -74,7 +74,7 @@ export class ProductsService {
     const product = await this.prisma.product.findFirst({
       where: { status: 'PUBLISHED', OR: [{ id }, { slug: id }, { aliases: { has: id } }] },
       select: {
-        id: true, sku: true, type: true, name: true, size: true, brand: true, tireType: true, rimType: true, condition: true, sellingPrice: true, priceMin: true, priceMax: true, minStock: true, maxStock: true, imageUrl: true, shortDescription: true, description: true, highlights: true, specifications: true, applications: true, slug: true, aliases: true, seo: true, tags: true, createdAt: true,
+        id: true, sku: true, type: true, name: true, size: true, brand: true, tireType: true, rimType: true, condition: true, sellingPrice: true, priceMin: true, priceMax: true, minStock: true, maxStock: true, imageUrl: true, galleryImageUrls: true, shortDescription: true, description: true, highlights: true, specifications: true, applications: true, slug: true, aliases: true, seo: true, tags: true, createdAt: true,
         stocks: { select: { quantity: true } },
         productComments: {
           include: { user: { select: { id: true, email: true } } },

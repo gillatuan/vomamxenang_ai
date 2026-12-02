@@ -39,7 +39,8 @@ import { useSearchParams } from "next/navigation";
 import { PublicHeader } from "@/components/PublicHeader";
 import { Footer } from "@/components/Footer";
 import { SeoBreadcrumbs } from "@/components/SeoBreadcrumbs";
-import { ProductImage, useStoreWatermark } from "@/components/ProductImage";
+import { useStoreWatermark } from "@/components/ProductImage";
+import { ProductImageGallery } from "@/components/ContentGallery";
 import { productsAPI, categoriesAPI, Product } from "@/lib/api-client";
 import { QuoteRequestDialog } from "@/components/QuoteRequestDialog";
 import { useCartStore } from "@/store/cart";
@@ -201,7 +202,7 @@ function ProductsContent({ initialProducts }: { initialProducts: Product[] }) {
           {pagedProducts.map((product) => (
             <Grid item xs={12} sm={6} md={4} key={product.id}>
               <Card sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: "#fff", border: `1px solid ${homeDesign.colors.border}`, borderRadius: 3, overflow: "hidden", transition: "box-shadow .2s ease, transform .2s ease", "&:hover": { transform: "translateY(-3px)", boxShadow: "0 16px 36px rgba(23,50,77,.1)" }, "&:hover img": { transform: "scale(1.035)" } }}>
-                <ProductImage src={product.imageUrl} alt={product.seo?.imageAlt || `${product.name}${product.size ? ` ${product.size}` : ""}`} fallbackSrc={productFallbackImage(product)} watermark={watermark} imageSx={{ height: { xs: 240, md: 290 }, objectFit: "contain", bgcolor: homeDesign.colors.surface }} />
+                <ProductImageGallery images={product.galleryImageUrls} src={product.imageUrl} alt={product.seo?.imageAlt || `${product.name}${product.size ? ` ${product.size}` : ""}`} fallbackSrc={productFallbackImage(product)} watermark={watermark} imageSx={{ height: { xs: 240, md: 290 }, objectFit: "contain", bgcolor: homeDesign.colors.surface }} />
                 <CardContent sx={{ flexGrow: 1, px: 2.5, pt: 2.5, pb: 1.5 }}>
                   <Typography component="h2" variant="h5" sx={{ fontSize: { xs: "1.15rem", md: "1.25rem" }, fontWeight: 700, lineHeight: 1.4, color: homeDesign.colors.ink }}>{product.name}</Typography>
                   <Chip
