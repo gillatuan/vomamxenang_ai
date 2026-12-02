@@ -128,7 +128,7 @@ jobs:
           node-version: 20
       - run: npm install --global vercel@58.9.2
 
-      - name: Fail closed until price range migration is applied
+      - name: Verify required production schema before deploy
         env:
           DIRECT_DATABASE_URL: ${{ secrets.DIRECT_DATABASE_URL }}
         shell: bash
@@ -141,6 +141,8 @@ jobs:
           test "$actual" = '2' || { echo "::error::Price range migration not applied; refusing deployment before database columns exist."; exit 1; }
           check="$(psql "$DIRECT_DATABASE_URL" -v ON_ERROR_STOP=1 -At -c "SELECT COUNT(*) FROM pg_constraint WHERE conname='Product_price_range_valid'")"
           test "$check" = '1' || { echo "::error::Price range CHECK constraint missing; refusing deploy."; exit 1; }
+          galleries="$(psql "$DIRECT_DATABASE_URL" -v ON_ERROR_STOP=1 -At -c "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('Post','Product') AND column_name='galleryImageUrls' AND udt_name='_text' AND is_nullable='NO'")"
+          test "$galleries" = '2' || { echo "::error::Content gallery migration is required before deployment."; exit 1; }
 
       - name: Deploy backend
         id: deploy_backend

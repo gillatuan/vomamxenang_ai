@@ -2,6 +2,7 @@ import { Box, Container, Typography } from "@mui/material";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { homeDesign } from "@/app/home-design";
+import { PostImageGallery } from "@/components/ContentGallery";
 import { Footer } from "@/components/Footer";
 import { PublicHeader } from "@/components/PublicHeader";
 import RichTextContent from "@/components/RichTextContent";
@@ -36,6 +37,11 @@ export default async function Page() {
             <Typography component="h1" sx={{ mt: 2, mb: 3, fontSize: { xs: "2.1rem", md: "3.2rem" }, fontWeight: 750 }}>
               {post.title}
             </Typography>
+            {(post.seo?.imageUrl || Boolean(post.galleryImageUrls?.length)) && (
+              <PostImageGallery images={post.galleryImageUrls} src={post.seo?.imageUrl}
+                alt={post.seo?.imageAlt || post.title || "Ép vỏ xe nâng"} kind="post"
+                priority sx={{ aspectRatio: "16 / 9", mb: 3, borderRadius: 2 }} />
+            )}
             <RichTextContent value={post.content} />
           </Box>
           <ServiceConversion service={post.title || "Dịch vụ ép vỏ xe nâng"} />

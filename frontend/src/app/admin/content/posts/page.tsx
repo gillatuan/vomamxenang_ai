@@ -6,7 +6,7 @@ import RichTextContent from "@/components/RichTextContent";
 import { ContentImage } from "@/components/ContentImage";
 import { richTextPlain } from "@/lib/rich-text";
 import { ImageUploadField, PendingImage } from "@/components/admin/ImageUploadField";
-import apiClient from "@/lib/api";
+import { GalleryUploadField, uploadContentImage, uploadGallery, type GalleryImage } from "@/components/admin/GalleryUploadField";
 
 import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
@@ -32,6 +32,9 @@ export default function PostsAdminPage() {
   const [form, setForm] = useState<PostForm>(emptyForm);
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
 
+  const [gallery, setGallery] = useState<GalleryImage[]>([]);
+  const [saving, setSaving] = useState(false);
+
   const changeImage = (image: PendingImage | null) => {
     setPendingImage(image);
     if (!image) setForm(current => ({ ...current, seo: { ...current.seo, imageUrl: "" } }));
@@ -46,32 +49,30 @@ export default function PostsAdminPage() {
 
   const openEditor = (post?: Post) => {
     setPendingImage(null);
+    setGallery(post?.galleryImageUrls ?? []);
     setEditing(post ?? null);
     setForm(post ? { slug: post.slug || "", seo: post.seo || {}, title: post.title, content: post.content, videoUrl: post.videoUrl ?? "", status: post.status ?? "PUBLISHED" } : emptyForm);
     setOpen(true);
   };
 
   const save = async (status: ContentStatus) => {
+    if (saving) return;
     if (!form.title.trim() || !richTextPlain(form.content.trim())) {
       setError("Vui lòng nhập tiêu đề và nội dung bài viết.");
       return;
     }
+    setSaving(true);
+    setError(null);
     try {
-      let imageUrl = form.seo.imageUrl || "";
-      if (pendingImage) {
-        const body = new FormData();
-        body.append("file", pendingImage.file, pendingImage.file.name);
-        const upload = await apiClient.post<{ url: string }>("/admin/media/image", body, {
-          headers: { "Content-Type": undefined }, transformRequest: [(data) => data],
-        });
-        imageUrl = upload.data.url;
-      }
-      const data = { slug: form.slug, seo: { ...form.seo, imageUrl, keywords: (form.seo.keywords || []).map(word => word.trim()).filter(Boolean) }, title: form.title.trim(), content: form.content.trim(), videoUrl: form.videoUrl.trim() || undefined, status };
+      const imageUrl = pendingImage ? await uploadContentImage(pendingImage.file) : form.seo.imageUrl || "";
+      const galleryImageUrls = await uploadGallery(gallery);
+      const data = { slug: form.slug, seo: { ...form.seo, imageUrl, keywords: (form.seo.keywords || []).map(word => word.trim()).filter(Boolean) }, title: form.title.trim(), content: form.content.trim(), videoUrl: form.videoUrl.trim() || undefined, status, galleryImageUrls };
       if (editing) await postsAPI.update(editing.id, data); else await postsAPI.create(data);
       setOpen(false);
       setPendingImage(null);
       load();
     } catch (error: any) { setError(error.response?.data?.message || "Không thể lưu bài viết."); }
+    finally { setSaving(false); }
   };
 
   const changeStatus = async (post: Post) => {
@@ -113,22 +114,23 @@ export default function PostsAdminPage() {
     {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
     <AdminGridState loading={loading} error={Boolean(error)} empty={!loading && !error && !rows.length} />
     {!loading && !error && rows.length > 0 && <DataGrid autoHeight rows={rows} columns={columns} rowHeight={64} disableRowSelectionOnClick />}
-    <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth>
+    <Dialog open={open} onClose={saving ? undefined : () => setOpen(false)} maxWidth="md" fullWidth>
       <DialogTitle>{editing ? "Chỉnh sửa bài viết" : "Tạo bài viết"}</DialogTitle>
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <TextField autoFocus required fullWidth label="Tiêu đề" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} sx={{ mt: 1, mb: 2 }} />
         <Box sx={{ mb: 2 }}>
           <ImageUploadField key={editing?.id || "new-post"} label="Ảnh bài viết" value={form.seo.imageUrl || ""} onChange={changeImage} />
+          <GalleryUploadField images={gallery} onChange={setGallery} />
         </Box>
         <ContentSeoFields id={editing?.id} kind="blog" title={form.title} content={form.content} slug={form.slug} seo={form.seo} onChange={(data) => setForm(current => ({ ...current, ...data }))} onContentChange={(content) => setForm(current => ({ ...current, content }))} />
         <RichTextEditor label="Nội dung" value={form.content} onChange={(content) => setForm({ ...form, content })} enableMedia />
         <TextField fullWidth label="Video URL (không bắt buộc)" value={form.videoUrl} onChange={(event) => setForm({ ...form, videoUrl: event.target.value })} />
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => setOpen(false)}>Hủy</Button>
-        <Button variant="outlined" onClick={() => save("DRAFT")}>Lưu nháp</Button>
-        <Button variant="contained" onClick={() => save("PUBLISHED")}>Publish</Button>
+        <Button disabled={saving} onClick={() => setOpen(false)}>Hủy</Button>
+        <Button variant="outlined" disabled={saving} onClick={() => save("DRAFT")}>Lưu nháp</Button>
+        <Button variant="contained" disabled={saving} onClick={() => save("PUBLISHED")}>Publish</Button>
       </DialogActions>
     </Dialog>
     <Dialog open={Boolean(viewing)} onClose={() => setViewing(null)} maxWidth="md" fullWidth>

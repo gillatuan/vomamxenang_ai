@@ -34,13 +34,13 @@ export function ImageUploadField({value,onChange,label="Ảnh đại diện"}:{v
   const [preview,setPreview]=useState(""),[error,setError]=useState("");
   const [zoom,setZoom]=useState(1),[x,setX]=useState(0),[y,setY]=useState(0),[open,setOpen]=useState(false);
 
-  useEffect(()=>()=>{if(sourceUrl)URL.revokeObjectURL(sourceUrl);if(preview)URL.revokeObjectURL(preview);},[sourceUrl,preview]);
+  useEffect(()=>()=>{if(sourceUrl)URL.revokeObjectURL(sourceUrl);},[sourceUrl]);
+  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
 
   const choose=(file?:File)=>{
     if(!file)return; setError("");
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)){setError("Chỉ hỗ trợ JPG, PNG hoặc WebP.");return;}
     if(file.size>12*1024*1024){setError("Ảnh gốc tối đa 12MB.");return;}
-    if(sourceUrl)URL.revokeObjectURL(sourceUrl);
     setSource(file);setSourceUrl(URL.createObjectURL(file));setZoom(1);setX(0);setY(0);setOpen(true);
     if(input.current)input.current.value="";
   };
@@ -48,7 +48,6 @@ export function ImageUploadField({value,onChange,label="Ảnh đại diện"}:{v
     if(!source)return;
     try{
       const file=await cropImage(source,zoom,x,y);
-      if(preview)URL.revokeObjectURL(preview);
       const previewUrl=URL.createObjectURL(file);setPreview(previewUrl);onChange({file,previewUrl});setOpen(false);
     }catch(e:any){setError(e.message||"Không thể crop ảnh.");}
   };
@@ -59,7 +58,7 @@ export function ImageUploadField({value,onChange,label="Ảnh đại diện"}:{v
     <input ref={input} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>choose(e.target.files?.[0])}/>
     <Stack direction="row" spacing={1}>
       <Button variant="outlined" startIcon={<CloudUploadIcon/>} onClick={()=>input.current?.click()}>{preview||value?"Thay ảnh":"Chọn ảnh"}</Button>
-      {(preview||value)&&<Button color="inherit" onClick={()=>{if(preview)URL.revokeObjectURL(preview);setPreview("");onChange(null);}}>Xóa ảnh</Button>}
+      {(preview||value)&&<Button color="inherit" onClick={()=>{setPreview("");onChange(null);}}>Xóa ảnh</Button>}
     </Stack>
     {error&&<Alert severity="error" sx={{mt:1}}>{error}</Alert>}
     <Typography variant="caption" color="text.secondary">Ảnh chỉ được upload khi bấm Lưu nháp/Publish. Crop vuông 1200×1200 và chuyển WebP.</Typography>

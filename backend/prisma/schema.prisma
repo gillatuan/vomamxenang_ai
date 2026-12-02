@@ -267,6 +267,7 @@ model Product {
   minStock         Int           @default(5) // Định mức tồn tối thiểu để cảnh báo
   maxStock         Int           @default(100) // Định mức tồn tối đa
   imageUrl         String?
+  galleryImageUrls String[]      @default([])
   description      String?
   slug             String?       @unique
   aliases          String[]      @default([])
@@ -602,6 +603,7 @@ model Post {
   title           String
   content         String
   videoUrl        String?
+  galleryImageUrls String[]       @default([])
   slug            String?        @unique
   aliases         String[]       @default([])
   excerpt         String?

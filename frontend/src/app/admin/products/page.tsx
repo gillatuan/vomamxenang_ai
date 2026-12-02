@@ -6,7 +6,7 @@ import RichTextEditor from "@/components/RichTextEditor";
 import RichTextContent from "@/components/RichTextContent";
 import { richTextPlain } from "@/lib/rich-text";
 import { ImageUploadField, PendingImage } from "@/components/admin/ImageUploadField";
-import apiClient from "@/lib/api";
+import { GalleryUploadField, uploadContentImage, uploadGallery, type GalleryImage } from "@/components/admin/GalleryUploadField";
 
 import {
   Box,
@@ -86,6 +86,8 @@ export default function ProductsPage() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(8);
   const [pendingImage, setPendingImage] = useState<PendingImage | null>(null);
+  const [gallery, setGallery] = useState<GalleryImage[]>([]);
+  const [saving, setSaving] = useState(false);
   const [previewData, setPreviewData] = useState<{ sku: string; name: string } | null>(null);
   const [formData, setFormData] = useState<ProductForm>({
     type: "TIRE" as "TIRE" | "RIM" | "SERVICE",
@@ -132,6 +134,7 @@ export default function ProductsPage() {
 
   const handleEdit = (product: AdminProduct) => {
     setPendingImage(null);
+    setGallery(product.galleryImageUrls ?? []);
     setEditingId(product.id);
     setFormData({
       type: product.type,
@@ -173,43 +176,39 @@ export default function ProductsPage() {
       setError("Trước khi publish, hãy nhập mô tả ngắn ít nhất 50 ký tự và mô tả chi tiết ít nhất 150 ký tự dựa trên thông tin sản phẩm thực tế.");
       return;
     }
+    if (saving) return;
+    setSaving(true);
+    setError(null);
     try {
-      let imageUrl = formData.imageUrl;
-      if (pendingImage) {
-        const body = new FormData();
-        body.append("file", pendingImage.file, pendingImage.file.name);
-        const upload = await apiClient.post<{url:string}>("/admin/media/image", body, {
-          headers: { "Content-Type": undefined },
-          transformRequest: [(data) => data],
-        });
-        imageUrl = upload.data.url;
-      }
-    const payload = {
-      sku: formData.sku,
-      type: formData.type,
-      name: formData.name,
-      importPrice: formData.importPrice,
-      sellingPrice: formData.priceMin != null && formData.priceMax != null ? null : formData.sellingPrice,
-      priceMin: formData.priceMin,
-      priceMax: formData.priceMax,
-      imageUrl,
-      description: formData.description,
-      shortDescription: formData.shortDescription,
-      highlights: formData.highlights.map(item => item.trim()).filter(Boolean),
-      specifications: formData.specifications.filter(item => item.label.trim() && item.value.trim()).map(item => ({ label: item.label.trim(), value: item.value.trim() })),
-      applications: formData.applications.map(item => item.trim()).filter(Boolean),
-      tags: formData.tags.map(item => item.trim()).filter(Boolean),
-      slug: formData.slug,
-      seo: { ...formData.seo, keywords: (formData.seo.keywords || []).map(word => word.trim()).filter(Boolean) },
-      minStock: formData.minStock,
-      maxStock: formData.maxStock,
-      status,
-      size: formData.size || undefined,
-      brand: formData.brand || undefined,
-      tireType: formData.type === "TIRE" ? formData.tireType || undefined : undefined,
-      rimType: formData.type === "RIM" ? formData.rimType || undefined : undefined,
-      condition: formData.condition || null,
-    };
+      const imageUrl = pendingImage ? await uploadContentImage(pendingImage.file) : formData.imageUrl;
+      const galleryImageUrls = await uploadGallery(gallery);
+      const payload = {
+        sku: formData.sku,
+        type: formData.type,
+        name: formData.name,
+        importPrice: formData.importPrice,
+        sellingPrice: formData.priceMin != null && formData.priceMax != null ? null : formData.sellingPrice,
+        priceMin: formData.priceMin,
+        priceMax: formData.priceMax,
+        imageUrl,
+        galleryImageUrls,
+        description: formData.description,
+        shortDescription: formData.shortDescription,
+        highlights: formData.highlights.map(item => item.trim()).filter(Boolean),
+        specifications: formData.specifications.filter(item => item.label.trim() && item.value.trim()).map(item => ({ label: item.label.trim(), value: item.value.trim() })),
+        applications: formData.applications.map(item => item.trim()).filter(Boolean),
+        tags: formData.tags.map(item => item.trim()).filter(Boolean),
+        slug: formData.slug,
+        seo: { ...formData.seo, keywords: (formData.seo.keywords || []).map(word => word.trim()).filter(Boolean) },
+        minStock: formData.minStock,
+        maxStock: formData.maxStock,
+        status,
+        size: formData.size || undefined,
+        brand: formData.brand || undefined,
+        tireType: formData.type === "TIRE" ? formData.tireType || undefined : undefined,
+        rimType: formData.type === "RIM" ? formData.rimType || undefined : undefined,
+        condition: formData.condition || null,
+      };
 
       if (editingId) {
         await productsAPI.update(editingId, payload);
@@ -224,6 +223,8 @@ export default function ProductsPage() {
       setOpenQrDialog(true);
     } catch (err: any) {
       setError(err.response?.data?.message || "Không thể lưu sản phẩm.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -291,6 +292,7 @@ export default function ProductsPage() {
         />
         <Button startIcon={<AddIcon />} variant="contained" onClick={() => {
           setPendingImage(null);
+          setGallery([]);
           setEditingId(null);
           setFormData({
             type: activeTab === 0 ? "TIRE" : "RIM",
@@ -389,7 +391,7 @@ export default function ProductsPage() {
         }}
       />
 
-      <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="md" fullWidth>
+      <Dialog open={openDialog} onClose={saving ? undefined : () => setOpenDialog(false)} maxWidth="md" fullWidth>
         <Box sx={{ padding: 3 }}>
           <Typography variant="h6" gutterBottom>
             {editingId ? "Chỉnh sửa sản phẩm" : "Thêm sản phẩm mới"}
@@ -459,19 +461,23 @@ export default function ProductsPage() {
               <TextField fullWidth label="Max Stock" type="number" value={formData.maxStock} onChange={(e) => setFormData({ ...formData, maxStock: Number(e.target.value) })} />
             </Grid>
             <Grid item xs={12}>
-              <ImageUploadField value={formData.imageUrl} onChange={setPendingImage} label="Ảnh sản phẩm" />
+              <ImageUploadField value={formData.imageUrl} onChange={image => {
+                setPendingImage(image);
+                if (!image) setFormData(current => ({ ...current, imageUrl: "" }));
+              }} label="Ảnh sản phẩm" />
               <TextField fullWidth label="Hoặc nhập URL ảnh" value={formData.imageUrl} onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })} sx={{ mt: 1.5 }} />
+              <GalleryUploadField images={gallery} onChange={setGallery} />
             </Grid>
           </Grid>
 
           <Box sx={{ mt: 3, display: "flex", gap: 2, flexWrap: "wrap" }}>
-            <Button variant="outlined" onClick={() => setOpenDialog(false)}>
+            <Button variant="outlined" disabled={saving} onClick={() => setOpenDialog(false)}>
               Hủy
             </Button>
-            <Button variant="outlined" onClick={() => handleSave("DRAFT")}>
+            <Button variant="outlined" disabled={saving} onClick={() => handleSave("DRAFT")}>
               Lưu nháp
             </Button>
-            <Button variant="contained" onClick={() => handleSave("PUBLISHED")}>
+            <Button variant="contained" disabled={saving} onClick={() => handleSave("PUBLISHED")}>
               Publish và in tem
             </Button>
           </Box>

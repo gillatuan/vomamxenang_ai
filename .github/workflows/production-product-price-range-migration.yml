@@ -7,7 +7,7 @@ on:
         description: Read-only preview or protected apply
         required: true
         type: choice
-        options: [dry-run, apply, apply-reviewed-chain]
+        options: [dry-run, apply, apply-reviewed-chain, apply-content-gallery]
         default: dry-run
       expected_database_name:
         description: Production database name, required for apply
@@ -26,7 +26,7 @@ on:
         required: false
         type: string
       confirmation:
-        description: "Apply: APPLY-PRODUCT-PRICE-RANGE-PRODUCTION. Reviewed chain: APPLY-REVIEWED-PRICE-RANGE-CHAIN-PRODUCTION."
+        description: "Apply: APPLY-PRODUCT-PRICE-RANGE-PRODUCTION. Reviewed chain: APPLY-REVIEWED-PRICE-RANGE-CHAIN-PRODUCTION. Gallery: APPLY-CONTENT-GALLERY-PRODUCTION."
         required: false
         type: string
 
@@ -63,7 +63,7 @@ jobs:
         run: yarn ts-node --transpile-only scripts/migrate-product-price-range.ts dry-run
 
   apply:
-    if: ${{ inputs.mode == 'apply' || inputs.mode == 'apply-reviewed-chain' }}
+    if: ${{ inputs.mode == 'apply' || inputs.mode == 'apply-reviewed-chain' || inputs.mode == 'apply-content-gallery' }}
     name: Verify backup and restore, then apply the exact reviewed migration set
     runs-on: ubuntu-24.04
     environment: Production
@@ -114,6 +114,7 @@ jobs:
           case "$MIGRATION_MODE" in
             apply) test "$CONFIRM_PRODUCT_PRICE_MIGRATION" = APPLY-PRODUCT-PRICE-RANGE-PRODUCTION ;;
             apply-reviewed-chain) test "$CONFIRM_PRODUCT_PRICE_MIGRATION" = APPLY-REVIEWED-PRICE-RANGE-CHAIN-PRODUCTION ;;
+            apply-content-gallery) test "$CONFIRM_PRODUCT_PRICE_MIGRATION" = APPLY-CONTENT-GALLERY-PRODUCTION ;;
             *) exit 1 ;;
           esac
           test "$BACKUP_CONFIRMATION" = EXTERNAL-BACKUP-SAVED

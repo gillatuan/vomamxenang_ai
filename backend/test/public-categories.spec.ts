@@ -57,6 +57,12 @@ async function main() {
     await assert.rejects(writes.create({ name: 'Mâm', condition, priceMin: 10, priceMax: 20 }), /Chỉ sản phẩm cũ/);
     await assert.rejects(writes.update('legacy', { condition, priceMin: 10, priceMax: 20 }), /Chỉ sản phẩm cũ/);
   }
+  await assert.rejects(writes.update('legacy', { galleryImageUrls: ['javascript:alert(1)'] }), /Album/);
+  const galleryImageUrls = ['https://example.test/second.webp', 'https://example.test/first.webp'];
+  await writes.update('legacy', { galleryImageUrls: [...galleryImageUrls, galleryImageUrls[0]] });
+  assert.deepEqual(saved.galleryImageUrls, galleryImageUrls);
+  await writes.update('legacy', { galleryImageUrls: [] });
+  assert.deepEqual(saved.galleryImageUrls, []);
   await writes.update('legacy', { condition: 'NEW', sellingPrice: 30 });
   assert.deepEqual([saved.priceMin, saved.priceMax, saved.sellingPrice], [null, null, 30]);
   await writes.update('legacy', { priceMin: 11, priceMax: 22, sellingPrice: 30 });

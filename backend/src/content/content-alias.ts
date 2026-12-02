@@ -14,6 +14,15 @@ export async function saveContent(prisma: PrismaService, kind: 'product' | 'post
     const current = id ? await model.findUnique({ where: { id } }) : null;
     if (id && !current) throw new NotFoundException('Không tìm thấy nội dung.');
     const { aliases: _aliases, id: _id, ...data } = input;
+    if (data.galleryImageUrls !== undefined) {
+      const urls = data.galleryImageUrls;
+      if (!Array.isArray(urls) || urls.length > 12 || urls.some(url =>
+        typeof url !== 'string' || url.length > 2048 || !/^https?:\/\/[^\s/]+[^\s]*$/i.test(url)
+      )) {
+        throw new BadRequestException('Album chỉ hỗ trợ tối đa 12 URL ảnh HTTP hoặc HTTPS hợp lệ.');
+      }
+      data.galleryImageUrls = [...new Set(urls)];
+    }
     prepare?.(data, current);
     const title = data.name ?? data.title ?? current?.name ?? current?.title;
     if (typeof title !== 'string' || !title.trim()) throw new BadRequestException('Tên / tiêu đề không được để trống.');

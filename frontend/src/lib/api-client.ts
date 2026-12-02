@@ -36,6 +36,7 @@ export interface Product {
   maxStock?: number;
   stocks?: { quantity: number }[];
   imageUrl?: string;
+  galleryImageUrls?: string[];
   shortDescription?: string;
   description?: string;
   highlights?: string[];
@@ -105,6 +106,7 @@ export interface Post {
   title: string;
   content: string;
   videoUrl?: string;
+  galleryImageUrls?: string[];
   excerpt?: string;
   status?: ContentStatus;
   slug?: string;
