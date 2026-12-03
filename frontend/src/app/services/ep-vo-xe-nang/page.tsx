@@ -8,14 +8,14 @@ import { PublicHeader } from "@/components/PublicHeader";
 import RichTextContent from "@/components/RichTextContent";
 import { SeoBreadcrumbs } from "@/components/SeoBreadcrumbs";
 import { ServiceConversion } from "@/components/ServiceConversion";
-import { forkliftTirePressingPostId, forkliftTirePressingPath } from "@/lib/content-seo";
-import { contentJsonLd, contentMetadata, getPublicSeoItem } from "@/lib/public-seo";
+import { forkliftTirePressingPostId } from "@/lib/content-seo";
+import { contentBreadcrumbs, contentJsonLd, contentMetadata, getPublicSeoItem } from "@/lib/public-seo";
 
 const getPost = cache(() => getPublicSeoItem("posts", forkliftTirePressingPostId));
 
 export async function generateMetadata() {
   const post = await getPost();
-  return post ? contentMetadata(post, "blog") : { robots: { index: false } };
+  return post ? contentMetadata(post, "service") : { robots: { index: false } };
 }
 
 export default async function Page() {
@@ -27,12 +27,8 @@ export default async function Page() {
       <PublicHeader />
       <Box component="main" sx={{ bgcolor: homeDesign.colors.surface, py: { xs: 5, md: 9 } }}>
         <Container maxWidth={false} sx={{ maxWidth: homeDesign.containerWidth }}>
-          <SeoBreadcrumbs items={[
-            { name: "Trang chủ", path: "/" },
-            { name: "Dịch vụ", path: "/services" },
-            { name: post.title || "Ép vỏ xe nâng", path: forkliftTirePressingPath },
-          ]} />
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: contentJsonLd(post, "blog") }} />
+          <SeoBreadcrumbs items={contentBreadcrumbs(post, "service")} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: contentJsonLd(post, "service") }} />
           <Box component="article" sx={{ maxWidth: 850 }}>
             <Typography component="h1" sx={{ mt: 2, mb: 3, fontSize: { xs: "2.1rem", md: "3.2rem" }, fontWeight: 750 }}>
               {post.title}
