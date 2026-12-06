@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { PublicHeader } from "@/components/PublicHeader";
 import RichTextContent from "@/components/RichTextContent";
 import { SeoBreadcrumbs } from "@/components/SeoBreadcrumbs";
+import { TirePressingPriceTable } from "@/components/TirePressingPriceTable";
 import { ServiceConversion } from "@/components/ServiceConversion";
 import { forkliftTirePressingPostId } from "@/lib/content-seo";
 import { contentBreadcrumbs, contentJsonLd, contentMetadata, getPublicSeoItem } from "@/lib/public-seo";
@@ -38,6 +39,9 @@ export default async function Page() {
                 alt={post.seo?.imageAlt || post.title || "Ép vỏ xe nâng"} kind="post"
                 priority sx={{ aspectRatio: "16 / 9", mb: 3, borderRadius: 2 }} />
             )}
+          </Box>
+          <TirePressingPriceTable />
+          <Box sx={{ maxWidth: 850 }}>
             <RichTextContent value={post.content} />
           </Box>
           <ServiceConversion service={post.title || "Dịch vụ ép vỏ xe nâng"} />
