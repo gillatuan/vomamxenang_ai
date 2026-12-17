@@ -43,3 +43,17 @@ test('rim routes remain stable when editable size changes', () => {
   assert.match(rimTitle(rim), /6.50-10 5 lỗ/);
   assert.doesNotMatch(rimTitle(rim), /Toyota/);
 });
+test('buyer pages distinguish tire sizes from rim fitment and retain canonical URLs', () => {
+  const { topics } = require('../src/lib/seo/category-seo.ts');
+  for (const [slug, phrase, detail] of [
+    ['vo-xe-nang', 'Vỏ xe nâng', /giảm chấn/],
+    ['mam-xe-nang', 'Mâm xe nâng', /PCD/],
+  ]) {
+    const metadata = topicMetadata(slug);
+    assert.equal(topics[slug].heading, phrase);
+    assert.ok(metadata.title.absolute.startsWith(phrase));
+    assert.equal(new URL(metadata.alternates.canonical).pathname, '/' + slug);
+    assert.equal(metadata.robots.index, true);
+    assert.match(topics[slug].guidance.join(' '), detail);
+  }
+});
