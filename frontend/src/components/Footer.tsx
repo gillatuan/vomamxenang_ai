@@ -53,6 +53,10 @@ export function Footer() {
             <Typography variant="body2" sx={{ color:"rgba(255,255,255,.78)",lineHeight:1.75 }}>
               {about}
             </Typography>
+            <Stack component="nav" aria-label="Danh mục sản phẩm" direction="row" spacing={2} sx={{ mt: 2, "& a": { color: "inherit", textUnderlineOffset: 4 } }}>
+              <a href="/vo-xe-nang">Vỏ xe nâng</a>
+              <a href="/mam-xe-nang">Mâm xe nâng</a>
+            </Stack>
           </Grid>
           <Grid item xs={12} sm={4}>
             <Typography component="h2" variant="h6" sx={{ mb: 1.5, fontWeight: 600, color: homeDesign.colors.accent }}>Liên hệ</Typography>
