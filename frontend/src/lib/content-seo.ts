@@ -9,10 +9,17 @@ export type RelatedContent = { id: string; slug?: string; aliases?: string[]; na
 export const forkliftTirePressingPostId = 'service-forklift-tire-pressing';
 export const forkliftTirePressingPath = '/services/ep-vo-xe-nang';
 
+export const serviceContentPaths: Record<string, string> = {
+  [forkliftTirePressingPostId]: forkliftTirePressingPath,
+  'service-forklift-tire-replacement': '/services/thay-vo-xe-nang',
+  'service-forklift-overview': '/services',
+};
+
+export const serviceContentPath = (id: string) => Object.prototype.hasOwnProperty.call(serviceContentPaths, id)
+  ? serviceContentPaths[id] : undefined;
+
 export const contentPath = (item: { id: string; slug?: string | null }, kind: 'products' | 'blog') =>
-  kind === 'blog' && item.id === forkliftTirePressingPostId
-    ? forkliftTirePressingPath
-    : `/${kind}/${encodeURIComponent(item.slug || item.id)}`;
+  (kind === 'blog' ? serviceContentPath(item.id) : undefined) || `/${kind}/${encodeURIComponent(item.slug || item.id)}`;
 export function contentKeywords(item: { name?: string; title?: string; tags?: string[]; seo?: SeoMetadata }) {
   return [...new Set([...(item.seo?.keywords || []), item.seo?.primaryKeyword || '', ...(item.seo?.secondaryKeywords || []), item.name || item.title || '', ...(item.tags || [])].map(x => x.trim()).filter(Boolean))].slice(0, 12);
 }

@@ -51,3 +51,12 @@ test('media rejects executable and protocol-relative sources and strips handlers
   assert.match(html, /<video /);
   assert.match(html, /<img /);
 });
+
+test('keeps accessible pricing table cells while stripping unsafe attributes', () => {
+  const value = '<table><thead><tr><th scope="col" onclick="alert(1)">Một chiều</th></tr></thead><tbody><tr><td><p>75.000 ₫</p></td></tr></tbody></table>';
+  const rendered = richTextHtml(value);
+  assert.match(rendered, /<th scope="col">Một chiều<\/th>/);
+  assert.match(rendered, /<td><p>75\.000 ₫<\/p><\/td>/);
+  assert.doesNotMatch(rendered, /onclick/);
+  assert.match(richTextPlain(value), /Một chiều 75\.000 ₫/);
+});

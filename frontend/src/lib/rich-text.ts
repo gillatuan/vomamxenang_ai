@@ -9,9 +9,9 @@ function safeMediaSource(src: string = "") {
 // Accept existing plain text/Markdown as well as HTML saved by the editor.
 export function richTextHtml(value: string = "") {
   return sanitizeHtml(marked.parse(value, { async: false, breaks: true }), {
-    allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "s", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "pre", "code", "hr", "a", "figure", "figcaption", "img", "video"],
+    allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "s", "h2", "h3", "h4", "ul", "ol", "li", "blockquote", "pre", "code", "hr", "table", "thead", "tbody", "tr", "th", "td", "a", "figure", "figcaption", "img", "video"],
     allowedAttributes: {
-      a: ["href", "title", "rel"], ol: ["start"],
+      a: ["href", "title", "rel"], ol: ["start"], th: ["scope"],
       img: ["src", "alt", "loading", "decoding"],
       video: ["src", "poster", "controls", "preload", "playsinline"],
     },
@@ -30,7 +30,7 @@ export function richTextHtml(value: string = "") {
 }
 
 export function richTextPlain(value: string = "") {
-  const html = richTextHtml(value).replace(/<\/(?:p|h[2-4]|li|blockquote)>|<br\s*\/?\s*>/gi, " ");
+  const html = richTextHtml(value).replace(/<\/(?:p|h[2-4]|li|blockquote|td|th)>|<br\s*\/?\s*>/gi, " ");
   return sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} })
     .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
 }
@@ -41,6 +41,11 @@ export const richTextStyles = {
   "& p": { my: 1 },
   "& a": { color: "primary.main", textDecoration: "underline" },
   "& blockquote": { borderLeft: "3px solid", borderColor: "divider", pl: 2, ml: 0 },
+  "& table": { width: "100%", borderCollapse: "separate", borderSpacing: 0, my: 2, border: "1px solid", borderColor: "divider", borderRadius: 3, overflow: "hidden", bgcolor: "background.paper" },
+  "& th, & td": { px: { xs: 1, sm: 2.5 }, py: 1.5, borderBottom: "1px solid", borderColor: "divider", textAlign: "start" },
+  "& tr:first-of-type:has(th[scope=col])": { bgcolor: "#17324d", color: "white" },
+  "& td": { fontWeight: 700, fontVariantNumeric: "tabular-nums" },
+  "& th p, & td p": { m: 0 },
   "& pre": { bgcolor: "action.hover", p: 2, overflowX: "auto" },
   "& figure": { m: "24px 0" },
   "& figure img": { display: "block", width: "100%", height: "auto", borderRadius: 2 },

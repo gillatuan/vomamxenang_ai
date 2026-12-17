@@ -4,7 +4,7 @@ import type { SeoMetadata } from "@/lib/api-client";
 import RichTextEditor from "@/components/RichTextEditor";
 import RichTextContent from "@/components/RichTextContent";
 import { ContentImage } from "@/components/ContentImage";
-import { forkliftTirePressingPostId } from "@/lib/content-seo";
+import { serviceContentPath } from "@/lib/content-seo";
 import { richTextPlain } from "@/lib/rich-text";
 import { ImageUploadField, PendingImage } from "@/components/admin/ImageUploadField";
 import { GalleryUploadField, uploadContentImage, uploadGallery, type GalleryImage } from "@/components/admin/GalleryUploadField";
@@ -20,8 +20,8 @@ import { AdminGridState } from "@/components/admin/AdminGridState";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ContentStatus, Post, postsAPI } from "@/lib/api-client";
 
-type PostForm = { slug: string; seo: SeoMetadata; title: string; content: string; videoUrl: string; status: ContentStatus };
-const emptyForm: PostForm = { slug: "", seo: {}, title: "", content: "", videoUrl: "", status: "DRAFT" };
+type PostForm = { slug: string; seo: SeoMetadata; title: string; excerpt: string; content: string; videoUrl: string; status: ContentStatus };
+const emptyForm: PostForm = { slug: "", seo: {}, title: "", excerpt: "", content: "", videoUrl: "", status: "DRAFT" };
 
 export default function PostsAdminPage() {
   const [section, setSection] = useState<"posts" | "services">("posts");
@@ -53,7 +53,7 @@ export default function PostsAdminPage() {
     setPendingImage(null);
     setGallery(post?.galleryImageUrls ?? []);
     setEditing(post ?? null);
-    setForm(post ? { slug: post.slug || "", seo: post.seo || {}, title: post.title, content: post.content, videoUrl: post.videoUrl ?? "", status: post.status ?? "PUBLISHED" } : emptyForm);
+    setForm(post ? { slug: post.slug || "", seo: post.seo || {}, title: post.title, excerpt: post.excerpt ?? "", content: post.content, videoUrl: post.videoUrl ?? "", status: post.status ?? "PUBLISHED" } : emptyForm);
     setOpen(true);
   };
 
@@ -68,7 +68,7 @@ export default function PostsAdminPage() {
     try {
       const imageUrl = pendingImage ? await uploadContentImage(pendingImage.file) : form.seo.imageUrl || "";
       const galleryImageUrls = await uploadGallery(gallery);
-      const data = { slug: form.slug, seo: { ...form.seo, imageUrl, keywords: (form.seo.keywords || []).map(word => word.trim()).filter(Boolean) }, title: form.title.trim(), content: form.content.trim(), videoUrl: form.videoUrl.trim() || undefined, status, galleryImageUrls };
+      const data = { slug: form.slug, seo: { ...form.seo, imageUrl, keywords: (form.seo.keywords || []).map(word => word.trim()).filter(Boolean) }, title: form.title.trim(), excerpt: form.excerpt.trim(), content: form.content.trim(), videoUrl: form.videoUrl.trim() || undefined, status, galleryImageUrls };
       if (editing) await postsAPI.update(editing.id, data); else await postsAPI.create(data);
       setOpen(false);
       setPendingImage(null);
@@ -112,7 +112,7 @@ export default function PostsAdminPage() {
   ];
 
   const services = section === "services";
-  const visibleRows = rows.filter(row => (row.id === forkliftTirePressingPostId) === services);
+  const visibleRows = rows.filter(row => Boolean(serviceContentPath(row.id)) === services);
 
   return <Box>
     <AdminPageHeader title={services ? "Dịch vụ" : "Bài viết"} actions={!services && <Button variant="contained" startIcon={<AddIcon />} onClick={() => openEditor()}>Tạo bài viết</Button>} />
@@ -128,6 +128,8 @@ export default function PostsAdminPage() {
       <DialogContent>
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
         <TextField autoFocus required fullWidth label="Tiêu đề" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} sx={{ mt: 1, mb: 2 }} />
+        <TextField fullWidth multiline label="Tóm tắt" value={form.excerpt}
+          onChange={event => setForm(current => ({ ...current, excerpt: event.target.value }))} sx={{ mb: 2 }} />
         <Box sx={{ mb: 2 }}>
           <ImageUploadField key={editing?.id || "new-post"} label="Ảnh bài viết" value={form.seo.imageUrl || ""} onChange={changeImage} />
           <GalleryUploadField images={gallery} onChange={setGallery} />
