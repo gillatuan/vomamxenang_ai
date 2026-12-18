@@ -19,6 +19,8 @@ import { forkliftTirePressingPostSeed018 } from './018-forklift-tire-pressing-po
 
 import { correctTireCatalogSeed019 } from './019-correct-tire-catalog.seed';
 
+import { editableServiceContentSeed020 } from './020-editable-service-content.seed';
+
 // Append new releases here. Do not alter a seed after it has run in production;
 // create the next numbered seed for corrections or additional products instead.
 export const productionSeeds: readonly ProductionSeed[] = [
@@ -39,4 +41,5 @@ export const productionSeeds: readonly ProductionSeed[] = [
   adminOwnedProductContentSeed017,
   forkliftTirePressingPostSeed018,
   correctTireCatalogSeed019,
+  editableServiceContentSeed020,
 ];

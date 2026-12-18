@@ -65,6 +65,37 @@ const EmbeddedFigure = Node.create({
   renderHTML({ HTMLAttributes }) { return ["figure", mergeAttributes(HTMLAttributes), 0]; },
 });
 
+const ContentTable = Node.create({
+  name: "contentTable",
+  group: "block",
+  content: "contentTableRow+",
+  isolating: true,
+  parseHTML() { return [{ tag: "table" }]; },
+  renderHTML() { return ["table", ["tbody", 0]]; },
+});
+
+const ContentTableRow = Node.create({
+  name: "contentTableRow",
+  content: "(contentTableHeader | contentTableCell)+",
+  parseHTML() { return [{ tag: "tr" }]; },
+  renderHTML() { return ["tr", 0]; },
+});
+
+const ContentTableCell = Node.create({
+  name: "contentTableCell",
+  content: "paragraph+",
+  isolating: true,
+  parseHTML() { return [{ tag: "td" }]; },
+  renderHTML() { return ["td", 0]; },
+});
+
+const ContentTableHeader = ContentTableCell.extend({
+  name: "contentTableHeader",
+  addAttributes() { return { scope: { default: null } }; },
+  parseHTML() { return [{ tag: "th" }]; },
+  renderHTML({ HTMLAttributes }) { return ["th", HTMLAttributes, 0]; },
+});
+
 export default function RichTextEditor({ label, value, onChange, enableMedia = false }: { label: string; value: string; onChange: (value: string) => void; enableMedia?: boolean }) {
   const id = useId();
   const [related, setRelated] = useState<RelatedContent[]>([]);
@@ -78,7 +109,7 @@ export default function RichTextEditor({ label, value, onChange, enableMedia = f
   const [url, setUrl] = useState("");
   const [linkError, setLinkError] = useState(false);
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3] }, link: { openOnClick: false } }), EmbeddedImage, EmbeddedVideo, FigureCaption, EmbeddedFigure],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3] }, link: { openOnClick: false } }), EmbeddedImage, EmbeddedVideo, FigureCaption, EmbeddedFigure, ContentTable, ContentTableRow, ContentTableCell, ContentTableHeader],
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     content: richTextHtml(value),

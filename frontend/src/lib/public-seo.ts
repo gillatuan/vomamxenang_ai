@@ -4,7 +4,7 @@ import { breadcrumbSchema, Crumb, jsonLd } from './seo/structured-data';
 import type { PublicRim } from './seo/rim-seo';
 import type { Metadata } from 'next';
 import type { Product, Post } from '@/lib/api-client';
-import { contentKeywords, contentPath, forkliftTirePressingPath, forkliftTirePressingPostId, RelatedContent } from './content-seo';
+import { contentKeywords, contentPath, serviceContentPath, RelatedContent } from './content-seo';
 import { richTextPlain } from './rich-text';
 
 import { siteUrl } from './site-config';
@@ -24,7 +24,7 @@ export async function getRelatedCatalog(): Promise<RelatedContent[]> {
       const response = await fetch(`${apiUrl}/${type}`, { cache: 'no-store' });
       if (!response.ok) return [];
       const items: PublicSeoItem[] = await response.json();
-      return items.filter(item => item.id !== forkliftTirePressingPostId && !item.seo?.robots?.includes('noindex')).map(item => ({ id: item.id, slug: item.slug, aliases: item.aliases, name: item.name, size: item.size, brand: item.brand, tireType: item.tireType, title: item.title, tags: item.tags, seo: item.seo, kind: type === 'products' ? 'products' as const : 'blog' as const }));
+      return items.filter(item => !serviceContentPath(item.id) && !item.seo?.robots?.includes('noindex')).map(item => ({ id: item.id, slug: item.slug, aliases: item.aliases, name: item.name, size: item.size, brand: item.brand, tireType: item.tireType, title: item.title, tags: item.tags, seo: item.seo, kind: type === 'products' ? 'products' as const : 'blog' as const }));
     } catch { return []; }
   }));
   return results.flat();
@@ -37,7 +37,7 @@ export function seoValues(item: PublicSeoItem, fallbackPath: string) {
   return { title, description, canonical: `${siteUrl}${fallbackPath}`, keywords: uniqueKeywords([...contentKeywords(item), ...(item.name && !contentSeo.primaryKeyword ? [productSeoDefaults(item).primaryKeyword, ...productSeoDefaults(item).secondaryKeywords] : [])]), robots: contentSeo.robots || 'index,follow', openGraph: contentSeo.openGraph, twitter: contentSeo.twitter };
 }
 export function contentMetadata(item: PublicSeoItem, kind: 'products' | 'blog' | 'service'): Metadata {
-  const seo = seoValues(item, kind === 'service' ? forkliftTirePressingPath : contentPath(item, kind));
+  const seo = seoValues(item, contentPath(item, kind === 'service' ? 'blog' : kind));
   return {
     title: { absolute: seo.title }, description: seo.description, keywords: seo.keywords,
     alternates: { canonical: seo.canonical }, robots: seo.robots,
@@ -46,7 +46,7 @@ export function contentMetadata(item: PublicSeoItem, kind: 'products' | 'blog' |
   };
 }
 export function contentJsonLd(item: PublicSeoItem, kind: 'products' | 'blog' | 'service') {
-  const seo = seoValues(item, kind === 'service' ? forkliftTirePressingPath : contentPath(item, kind));
+  const seo = seoValues(item, contentPath(item, kind === 'service' ? 'blog' : kind));
   const image = item.imageUrl || item.seo?.imageUrl;
   const entity: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -107,9 +107,9 @@ export async function getPublicCollection(type: 'products' | 'posts'): Promise<P
 export function contentBreadcrumbs(item: PublicSeoItem, kind: 'products' | 'blog' | 'service'): Crumb[] {
   const result: Crumb[] = [{ name: 'Trang chủ', path: '/' }];
   if (kind === 'service') {
-    return [...result, { name: 'Dịch vụ', path: '/services' }, {
-      name: item.title || 'Ép vỏ xe nâng', path: forkliftTirePressingPath,
-    }];
+    const path = contentPath(item, 'blog');
+    const services = [...result, { name: 'Dịch vụ', path: '/services' }];
+    return path === '/services' ? services : [...services, { name: item.title || 'Chi tiết dịch vụ', path }];
   }
   if (kind === 'products' && item.type === 'TIRE') {
     result.push({ name: 'Vỏ xe nâng', path: '/vo-xe-nang' });
